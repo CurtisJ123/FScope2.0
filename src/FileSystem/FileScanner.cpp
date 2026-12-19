@@ -3,6 +3,16 @@
 
 namespace fs = std::filesystem;
 
+namespace {
+
+void countScannedFile(FileEntry& file, ScanProgress& progress) {
+    file.fileCount = 1;
+    progress.bytesScanned.fetch_add(file.size);
+    progress.filesScanned.fetch_add(1);
+}
+
+}
+
 void FileScanner::calculateFileSize(FileEntry* entry){
     entry->size = fs::file_size(entry->path);
 }
@@ -24,9 +34,7 @@ void FileScanner::scanEntryRecursively(
 
     if (!entry->isDirectory) {
         calculateFileSize(entry);
-        entry->fileCount = 1;
-        progress.bytesScanned.fetch_add(entry->size);
-        progress.filesScanned.fetch_add(1);
+        countScannedFile(*entry, progress);
         return;
     }
 
@@ -51,10 +59,12 @@ void FileScanner::scanEntryRecursively(
             try {
                 if (directoryEntry._Is_symlink_or_junction()) {
                     child->isLink = true;
-                    child->isDirectory = false;
-                } else {
-                    child->isDirectory = directoryEntry.is_directory();
+                } else if (directoryEntry.is_directory()) {
+                    child->isDirectory = true;
                     scanEntryRecursively(child.get(), progress, stopToken);
+                } else {
+                    child->size = directoryEntry.file_size();
+                    countScannedFile(*child, progress);
                 }
             } catch (const std::exception& error) {
                 child->scanFailed = true;

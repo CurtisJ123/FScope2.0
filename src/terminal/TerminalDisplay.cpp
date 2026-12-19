@@ -344,7 +344,7 @@ ftxui::Element TerminalDisplay::renderEntryContents(
         contents.push_back(filler());
     } else {
         contents.push_back(
-            std::move(menu) | vscroll_indicator | frame | flex
+            std::move(menu) | vscroll_indicator | yframe | flex
         );
     }
 

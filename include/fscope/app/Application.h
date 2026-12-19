@@ -4,12 +4,14 @@
 
 #include "FileSystem.h"
 
+#include <filesystem>
+
 class Application {
 public:
 	Application();
 	~Application() = default;
 
-	void run();
+	void run(std::filesystem::path initialPath = {});
 
 private:
 	TerminalDisplay terminalDisplay;

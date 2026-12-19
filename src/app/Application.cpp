@@ -85,10 +85,11 @@ std::string exceptionMessage(const std::exception_ptr& error) {
 Application::Application()
     : terminalDisplay(), fileSystem() {}
 
-void Application::run() {
+void Application::run(std::filesystem::path initialPath) {
     using namespace std::chrono_literals;
 
     fileSystem.initializeDrives();
+    FileEntry initialDirectory(std::move(initialPath));
 
     ViewState view;
     view.currentState = StateType::DriveSelection;
@@ -97,9 +98,9 @@ void Application::run() {
         terminalDisplay.buildMenuEntries(fileSystem, view);
 
     auto app = ftxui::App::Fullscreen();
+    std::exception_ptr scanError;
     std::jthread scanWorker;
     std::jthread refreshWorker;
-    std::exception_ptr scanError;
 
     const auto rebuildMenu = [&] {
         menuEntries = terminalDisplay.buildMenuEntries(fileSystem, view);
@@ -181,7 +182,7 @@ void Application::run() {
             view.currentState = StateType::Error;
             view.statusMessage =
                 view.selectedEntry->scanError.empty()
-                    ? "The selected drive could not be scanned."
+                    ? "The selected directory could not be scanned."
                     : view.selectedEntry->scanError;
         } else {
             const std::uint64_t failedEntries =
@@ -456,6 +457,11 @@ void Application::run() {
             return true;
         }
     );
+
+    if (!initialDirectory.path.empty()) {
+        initialDirectory.isDirectory = true;
+        startScan(&initialDirectory);
+    }
 
     app.Loop(root);
 

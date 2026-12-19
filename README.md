@@ -1,8 +1,8 @@
 # FScope
 
 FScope is an interactive terminal disk-usage explorer inspired by TreeSize.
-It scans Windows drives, sorts their contents by size, and lets you navigate
-the resulting file tree without leaving the terminal.
+It scans Windows drives or folders, sorts their contents by size, and lets you
+navigate the resulting file tree without leaving the terminal.
 
 ## Install
 
@@ -37,6 +37,19 @@ To uninstall:
 irm https://raw.githubusercontent.com/CurtisJ123/FScope2.0/main/scripts/uninstall.ps1 | iex
 ```
 
+## Usage
+
+Run `fscope` to choose a drive, or supply a folder to scan it directly.
+Relative paths are resolved from the current working directory.
+
+```powershell
+fscope .
+fscope .\src
+fscope "C:\My Projects"
+```
+
+Press `b` or `Esc` at the top of the scanned folder to return to drive selection.
+
 ## Screenshots
 
 ### Drive Selection
@@ -55,14 +68,14 @@ percentage of its parent directory.
 
 ## Technical Details
 
-FScope enumerates available Windows drives and represents the selected drive
+FScope enumerates available Windows drives and represents the scan root
 as an in-memory tree of `FileEntry` objects. Its recursive scanner calculates
 file and directory totals, tracks file counts, and sorts every directory from
 largest to smallest. Symbolic links and junctions are displayed but are not
 followed, preventing recursive link loops.
 
 The interface is rendered by FTXUI and uses an event-driven application loop.
-Drive scanning runs on a background `std::jthread`, while atomic progress
+Scanning runs on a background `std::jthread`, while atomic progress
 counters provide live file, directory, byte, and inaccessible-entry totals.
 The UI only reads the completed file tree after synchronizing with the scan
 worker. Scans that encounter inaccessible entries remain navigable and are
